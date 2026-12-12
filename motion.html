@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>odrive · water motion studies</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#fafafb;--ink:#111827;--mute:#6b7280;--soft:#9ca3af;--line:#e5e7eb;--seg:#f0f1f4;--segOn:#fff;--tagBg:#eef2ff;--tagInk:#4f46e5;
+        --panelA:rgba(255,255,255,.85);--panelB:rgba(253,242,248,.75);--field:#fff;--fieldLine:#d1d5db;--btn:#4f46e5}
+  .dark{--bg:#141119;--ink:#f4f2f7;--mute:#918b9c;--soft:#6a6475;--line:#322d3b;--seg:#201c27;--segOn:#322d3b;--tagBg:#29265a;--tagInk:#c7d2fe;
+        --panelA:rgba(26,23,32,.85);--panelB:rgba(58,30,49,.7);--field:#1a1720;--fieldLine:#423c4d;--btn:#818cf8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;transition:background-color .3s,color .3s}
+  header{max-width:1280px;margin:0 auto;padding:48px 40px 8px;display:flex;gap:40px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+  h1{font-weight:400;font-size:28px;margin:18px 0 0}
+  .logo{color:#F0168F;font-weight:600;font-size:22px;letter-spacing:-.02em}
+  p.lead{color:var(--mute);font-size:14px;line-height:22px;max-width:640px;margin:10px 0 0}
+  .controls{display:flex;gap:18px;align-items:center;font-size:13px;color:var(--mute)}
+  .seg{display:inline-flex;background:var(--seg);border-radius:8px;padding:3px}
+  .seg button{border:0;background:none;font:inherit;color:var(--mute);height:28px;padding:0 10px;border-radius:6px;cursor:pointer}
+  .seg button.on{background:var(--segOn);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .palette{display:flex;height:8px;width:240px;border-radius:99px;overflow:hidden;margin-top:16px}
+  .palette span{display:block}
+  .plabel{display:flex;gap:16px;font-size:12px;color:var(--mute);margin-top:6px}
+  main{max-width:1280px;margin:0 auto;padding:24px 40px 72px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+  h3.sec{grid-column:1/-1;margin:28px 0 -8px;font-size:13px;font-weight:500;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+  h3.sec:first-child{margin-top:0}
+  p.secnote{grid-column:1/-1;margin:-4px 0 -6px;color:var(--mute);font-size:14px;line-height:22px;max-width:760px}
+  figure{margin:0;cursor:pointer}
+  figure.wide{grid-column:span 2}
+  .tile{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+  .tile canvas,#full canvas{position:absolute;inset:0;width:100%;height:100%}
+  .tile .now{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--ink);background:var(--panelA);padding:3px 8px;border-radius:99px}
+  figcaption{margin-top:12px;font-size:14px}
+  figcaption b{font-weight:500}
+  figcaption .line{display:block;color:var(--mute);font-size:13px;margin-top:2px;line-height:19px}
+  figcaption .where{display:block;color:var(--soft);font-size:12px;margin-top:4px}
+  .dur{font-style:normal;color:var(--soft);font-size:12px;margin-left:6px}
+  .tag{display:inline-block;font-size:11px;font-weight:500;color:var(--tagInk);background:var(--tagBg);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:1px}
+  #full{position:fixed;inset:0;z-index:10;display:none;background:var(--bg)}
+  #full.on{display:block}
+  #full .ui{position:absolute;inset:0;pointer-events:none;color:var(--ink)}
+  #full .ui .bar{position:absolute;left:32px;top:24px;color:#F0168F;font-weight:600;font-size:26px;letter-spacing:-.02em}
+  #full .ui .col{position:absolute;left:50%;top:50%;width:640px;transform:translate(-50%,-50%)}
+  #full .ui .back{font-size:14px;color:var(--mute)}
+  #full .ui h2{font-weight:400;font-size:24px;margin:20px 0 6px}
+  #full .ui .sub{font-size:14px;color:var(--mute)}
+  #full .ui .panel{margin-top:32px;border-radius:16px;background:linear-gradient(135deg,var(--panelA),var(--panelB));backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:24px}
+  #full .ui .field{height:40px;border:1px solid var(--fieldLine);border-radius:8px;background:var(--field)}
+  #full .ui .btn{margin:32px 0 0 auto;width:140px;height:40px;border-radius:8px;background:var(--btn)}
+  #full #ui.login .col{width:400px;text-align:center}
+  #full #ui.login .back{display:none}
+  #full #ui.login .btn{width:100%;margin-top:20px}
+  #full .chrome{position:absolute;right:24px;top:20px;display:flex;gap:10px;align-items:center}
+  #full .chrome button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);border-radius:8px;height:34px;padding:0 12px;cursor:pointer;color:var(--ink)}
+  #full .name{position:absolute;left:32px;bottom:24px;font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="logo">odrive</div>
+    <h1>Water motion studies</h1>
+    <p class="lead">Oxygen Cloud holds files the way a cloud holds water, so each action gets one behaviour of water: it rises, falls, ripples, joins, branches, gathers or lets go. Every study is a seamless loop of 8 to 70 seconds, except Delete, which plays once. Between screens, one animation blends live into the next.</p>
+    <div class="palette" id="palette"></div>
+    <div class="plabel"><span>60% white + gray</span><span>30% light pink, ±2 tones for depth</span><span>10% indigo</span></div>
+  </div>
+  <div class="controls">
+    <span>Theme</span><div class="seg" id="theme"><button data-v="light">Light</button><button data-v="dark" class="on">Dark</button></div>
+    <span>Speed</span><div class="seg" id="speed"><button data-s=".5">0.5×</button><button data-s="1" class="on">1×</button><button data-s="2">2×</button></div>
+  </div>
+</header>
+<main id="grid"></main>
+<div id="full">
+  <canvas></canvas>
+  <div class="ui" id="ui"><div class="bar">odrive</div><div class="col"><div class="back">Back to workspace</div><h2 id="uiTitle">Upload</h2><div class="sub">This is how the takeover content sits on top.</div><div class="panel"><div class="field"></div><div class="field" style="margin-top:14px;width:60%"></div></div><div class="btn"></div></div></div>
+  <div class="chrome"><button id="replay" style="display:none">Replay</button><button id="toggleUi">Hide interface</button><button id="close">Close · Esc</button></div>
+  <div class="name" id="fullName"></div>
+</div>
+<script>
+(() => {
+
+const TAU = Math.PI * 2;
+const frac = x => x - Math.floor(x);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const S = Math.sin, Co = Math.cos;
+
+/* ---------- palette: 60% white + gray, 30% light pink (±2 tones), 10% indigo ---------- */
+const WHITE = [255,255,255], G1 = [243,244,247], G2 = [230,231,238], G3 = [214,216,226];
+const TONES = {
+  pink:   [[253,242,248],[252,231,243],[249,209,232],[246,176,214],[238,138,190]],  // 2 up · base · 2 down
+  indigo: [[238,242,255],[224,231,255],[199,210,254],[165,180,252],[129,140,248]],
+  white:  [WHITE, WHITE, G1, G2, G3],
+};
+// Dark mode keeps the same ratios: deep neutrals in place of white and gray, muted rose, glowing indigo.
+const THEMES = {
+  light: {bg:[WHITE, G1, G2], wash:[252,231,243], pool:WHITE, shine:WHITE, k:1, tones:{pink:TONES.pink, indigo:TONES.indigo, white:TONES.white}},
+  dark:  {bg:[[16,18,23],[21,23,31],[27,29,39]], wash:[38,26,40], pool:[34,33,52], shine:[226,228,250], k:.72, tones:{
+    pink:   [[226,176,206],[190,122,164],[146,82,124],[102,52,90],[64,32,58]],
+    indigo: [[205,214,255],[156,164,250],[112,114,232],[76,74,178],[46,43,112]],
+    white:  [[78,82,98],[58,61,75],[43,45,56],[32,34,43],[23,24,31]]}},
+};
+let TH = THEMES.light;
+function applyTheme(name) { TH = THEMES[name]; Object.assign(TONES, TH.tones); }
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+// x: 0 = lightest tone, 1 = darkest tone
+function tone(fam, x) {
+  const arr = TONES[fam]; const f = clamp(x) * (arr.length - 1); const i = Math.min(arr.length - 2, Math.floor(f));
+  return mix(arr[i], arr[i + 1], f - i);
+}
+
+/* ---------- shared pieces ---------- */
+function base(ctx, w, h) {
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, rgba(TH.bg[0], 1)); g.addColorStop(.55, rgba(TH.bg[1], 1)); g.addColorStop(1, rgba(TH.bg[2], 1));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+}
+function glow(ctx, cx, cy, r, color, a) {
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  g.addColorStop(0, rgba(color, a)); g.addColorStop(1, rgba(color, 0));
+  ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+}
+function washBg(ctx, w, h, t) {
+  base(ctx, w, h);
+  glow(ctx, w * (0.25 + 0.05 * S(TAU * t)), h * 0.2, w * .55, TH.wash, .8);
+  glow(ctx, w * (0.8 + 0.04 * Co(TAU * t)), h * 0.95, w * .5, TH.wash, .6);
+}
+
+// One curved band: top edge yAt(u), thickness thAt(u), u = x / w. Alpha varies across x via stops.
+function band(ctx, w, h, yAt, thAt, color, ax, alpha) {
+  const N = 48;
+  ctx.beginPath();
+  for (let i = 0; i <= N; i++) { const x = -0.1 * w + i / N * 1.2 * w; const y = yAt(x / w); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  for (let i = N; i >= 0; i--) { const x = -0.1 * w + i / N * 1.2 * w; ctx.lineTo(x, yAt(x / w) + thAt(x / w)); }
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, 0, w, 0);
+  ax.forEach(([o, a]) => g.addColorStop(o, rgba(color, a)));
+  ctx.globalAlpha = alpha; ctx.fillStyle = g; ctx.fill(); ctx.globalAlpha = 1;
+}
+// A band with depth: body, a darker fold in its lower half, a deep crease and a light top edge.
+// The inner layers drift a little against the body, so the fold reads as moving water / cloth.
+function shadedBand(ctx, w, h, t, yAt, thAt, fam, ax, alpha, ph = 0) {
+  const drift = (k, m) => u => .09 * S(TAU * u * k + ph + TAU * t * m);
+  const layers = [
+    // offset, thickness, tone, alpha, drift
+    [0,   1,   .42, 1,   null],
+    [.42, .5,  .7,  .55, drift(1.3, 1)],
+    [.6,  .14, .95, .3,  drift(1.7, -1)],
+    [.03, .2,  0,   .75, drift(.9, 1)],
+  ];
+  layers.forEach(([o, k, x, a, d]) => band(ctx, w, h,
+    u => yAt(u) + thAt(u) * (o + (d ? d(u) : 0)), u => thAt(u) * k, tone(fam, x), ax, alpha * a));
+}
+
+/* ---------- upload / download / move: draped waves ---------- */
+const FLOW_BANDS = [
+  {fam:'pink',   ax:[[0,0],[.3,1],[.7,1],[1,0]]},
+  {fam:'white',  ax:[[0,0],[.4,1],[1,.6]]},
+  {fam:'pink',   ax:[[0,.2],[.5,.95],[1,.3]]},
+  {fam:'indigo', ax:[[0,0],[.45,.8],[.8,.45],[1,0]]},
+  {fam:'white',  ax:[[0,.5],[.5,1],[1,.6]]},
+  {fam:'pink',   ax:[[0,.6],[.6,1],[1,0]]},
+];
+function flowBands(ctx, w, h, t, dir, bg = true) {
+  if (bg) washBg(ctx, w, h, t);   // same pink-washed background as the current and ripple studies
+  const N = FLOW_BANDS.length;
+  FLOW_BANDS.forEach((b, i) => {
+    const p = frac(i / N + dir * t);                 // 0 = top, 1 = bottom; wraps where the band is invisible
+    const env = Math.pow(S(Math.PI * p), 1.4);
+    const y0 = (-0.25 + p * 1.25) * h;
+    const A = h * (0.07 + 0.03 * (i % 3)), k = 0.8 + 0.25 * (i % 2), ph = i * 1.7;
+    const top = u => y0 + A * S(TAU * u * k + ph + TAU * t) + A * .45 * S(TAU * u * 1.9 - ph * .6 - TAU * t * 2);
+    const th = u => h * (0.17 + 0.06 * S(TAU * u * .7 + ph + TAU * t));
+    drapeBand(ctx, w, h, t, {centerAt: u => top(u) + th(u) / 2, thickAt: th, ax: b.ax, fam: b.fam, folds: 3,
+      alpha: (b.fam === 'indigo' ? .7 : .92) * env, ph});
+  });
+}
+const verticalFlow = dir => (ctx, w, h, t) => flowBands(ctx, w, h, t, dir);
+// Move: the same waves, turned so "up" points right.
+function horizontalFlow(ctx, w, h, t) {
+  washBg(ctx, w, h, t);            // background in screen space, before turning the waves
+  ctx.save(); ctx.translate(w, 0); ctx.rotate(Math.PI / 2);
+  flowBands(ctx, h, w, t, -1, false);
+  ctx.restore();
+}
+
+/* ---------- ripples: closed draped rings ---------- */
+function rings(ctx, w, h, t, cx, cy, n, maxR, fam, dir, widthK = 1) {
+  for (let i = 0; i < n; i++) {
+    const p = frac(i / n + dir * t);
+    const r = 0.06 * maxR + p * maxR;
+    const a = Math.pow(S(Math.PI * Math.min(1, p * 1.15)), 1.2) * (dir > 0 ? (1 - p * .45) : (.55 + p * .45));
+    drapeRing(ctx, w, h, t, cx, cy, r, w * .055 * widthK * (.55 + .7 * p), {fam, alpha: .95 * a, ph: i * 1.9 + (fam === 'indigo' ? 1 : 0), folds: 2.4});
+  }
+}
+
+/* ---------- draped currents ----------
+   A current is a ribbon along a path. Inside its silhouette, folds run along the flow and slowly
+   twist, shaded through the tone scale, like draped fabric shaped into a river. Quads are summed on
+   their own layer ('lighter') so neighbouring pieces meet without seams, then laid onto the scene. */
+let layer = document.createElement('canvas');
+let Q = 1;   // mesh detail: full screen 1, gallery tiles lower
+function getLayer(w, h) { w = h = Math.max(w, h); if (layer.width !== w || layer.height !== h) { layer.width = w; layer.height = h; } return layer.getContext('2d'); }   // each drape clears only its own box
+const bez = (p0, p1, p2, p3) => s => { const u = 1 - s; return [0, 1].map(i => u*u*u*p0[i] + 3*u*u*s*p1[i] + 3*u*s*s*p2[i] + s*s*s*p3[i]); };
+const wobble = (f, amp, k, ph) => (s, t) => { const [x, y] = f(s); return [x, y + amp * S(TAU * (k * s) + ph + TAU * t) * S(Math.PI * s)]; };
+
+function drape(ctx, w, h, t, o) {
+  const {path, hw, fam, folds = 3.2, ph = 0, alpha = 1, fadeIn = .12, fadeOut = .12, alphaAt, shine, shade = 0,
+         closed = false, travel = 1, white = 0} = o;
+  // M slices along the current; K colour stops across it. Each slice is one shape with a gradient across its width,
+  // so shading blends smoothly instead of stepping in bands.
+  const M = Math.max(24, Math.round((closed ? 96 : 110) * Q)), K = Math.max(8, Math.round((closed ? 16 : 20) * Q));
+  if (alpha <= .003) return;
+  // closed rings need whole-number frequencies around the loop so the folds meet without a seam
+  const F = closed ? [1, 3, 1, 1, 2] : [1.2, 2.6, .6, .8, 1.5];
+  const P = [], Nn = [], Wd = [];
+  for (let j = 0; j <= M; j++) { const [x, y] = path(j / M, t); P.push([x * w, y * h]); }
+  for (let j = 0; j <= M; j++) {
+    const a = closed ? P[(j - 1 + M) % M] : P[Math.max(0, j - 1)], b = closed ? P[(j + 1) % M] : P[Math.min(M, j + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+    Nn.push([-dy / L, dx / L]);
+    const s = j / M; Wd.push(hw(s) * w * (1 + .12 * S(TAU * (F[4] * s - travel * t) + ph)));
+  }
+  const G = (j, v) => [P[j][0] + Nn[j][0] * Wd[j] * v, P[j][1] + Nn[j][1] * Wd[j] * v];
+  const edge = closed ? () => 1 : s => clamp(Math.min(s / fadeIn, (1 - s) / fadeOut));
+  // work only inside this current's bounding box: clearing and copying a whole canvas per current is the expensive part
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let j = 0; j <= M; j++) for (const v of [-1, 1]) { const [x, y] = G(j, v); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const L = getLayer(ctx.canvas.width, ctx.canvas.height), LW = layer.width;
+  x0 = Math.max(0, Math.floor(x0) - 2); y0 = Math.max(0, Math.floor(y0) - 2); x1 = Math.min(LW, Math.ceil(x1) + 2); y1 = Math.min(LW, Math.ceil(y1) + 2);
+  if (x1 <= x0 || y1 <= y0) return;
+  L.clearRect(x0, y0, x1 - x0, y1 - y0);
+  L.globalCompositeOperation = 'lighter';
+  const breathe = .12 * S(TAU * t + ph * 2);                     // folds morph in place even when they don't travel
+  for (let j = 0; j < M; j++) {
+    const s = (j + .5) / M, e = edge(s) * (alphaAt ? alphaAt(s) : 1);
+    if (e <= 0) continue;
+    const a0 = G(j, -1), a1 = G(j + 1, -1), b1 = G(j + 1, 1), b0 = G(j, 1);
+    const grad = L.createLinearGradient((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2, (b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2);
+    let g = 0;
+    if (shine) for (let k = 0; k < shine; k++) { const c = -.25 + 1.5 * frac(k / shine + t); g = Math.max(g, Math.exp(-Math.pow((s - c) / .1, 2))); }
+    for (let i = 0; i <= K; i++) {
+      const v = -1 + 2 * i / K;
+      // uneven fold spacing; folds twist, swell and settle as they travel; the edges roll slightly darker
+      const vw = v + .22 * S(Math.PI * v * 1.3 + TAU * (F[2] * s - travel * t) + ph);
+      const u = vw * folds / 2 + .35 * S(TAU * (F[0] * s - travel * t) + ph) + .16 * S(TAU * (F[1] * s - 2 * travel * t) - ph * .7) * v + breathe;
+      const crest = .5 + .5 * S(TAU * u);
+      const contrast = .55 + .45 * S(TAU * (F[3] * s - travel * t) + ph * 1.3);
+      let col = tone(fam, .45 + (.5 - crest) * .6 * contrast + .14 * v + .12 * Math.pow(1 - crest, 5) * contrast + .14 * Math.pow(Math.abs(v), 4) + shade);
+      if (g) col = mix(col, TH.shine, .9 * g * (1 - v * v * .7));   // soft white water travelling through the current
+      if (white) col = mix(col, TH.bg[0], white);
+      grad.addColorStop(i / K, rgba(col.map(Math.round), alpha * TH.k * (1 - Math.pow(Math.abs(v), 3)) * e));
+    }
+    L.beginPath(); L.moveTo(a0[0], a0[1]); L.lineTo(a1[0], a1[1]); L.lineTo(b1[0], b1[1]); L.lineTo(b0[0], b0[1]); L.closePath();
+    L.fillStyle = grad; L.fill();
+  }
+  L.globalCompositeOperation = 'source-over';
+  ctx.drawImage(layer, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+}
+
+// A wave across the screen, drawn as a draped ribbon. centerAt / thickAt take u = x / w and return px.
+function drapeBand(ctx, w, h, t, o) {
+  const {centerAt, thickAt, ax} = o;
+  const u = s => -0.12 + 1.24 * s;
+  const prof = ax ? s => { const x = u(s); for (let i = 1; i < ax.length; i++) if (x <= ax[i][0]) { const [x0, a0] = ax[i - 1], [x1, a1] = ax[i]; return a0 + (a1 - a0) * clamp((x - x0) / (x1 - x0)); } return ax[ax.length - 1][1]; } : null;
+  const xm = o.xMap || (x => x);
+  drape(ctx, w, h, t, {...o, path: s => [xm(u(s)), centerAt(u(s)) / h], hw: s => thickAt(u(s)) / (2 * w), fadeIn: o.endFade || .0001, fadeOut: o.endFade || .0001, alphaAt: prof});
+}
+// A ripple drawn as a closed draped ring. Folds run around the ring and morph without rotating.
+function drapeRing(ctx, w, h, t, cx, cy, r, thick, o) {
+  drape(ctx, w, h, t, {...o, closed: true, travel: 0,
+    path: s => { const th = s * TAU; const rr = r * (1 + 0.035 * S(3 * th + TAU * t + (o.ph || 0)) + 0.02 * Co(5 * th - TAU * t * 2));
+      return [(cx + rr * Co(th)) / w, (cy + rr * S(th) * 0.78) / h]; },
+    hw: () => thick / (2 * w)});
+}
+
+/* ---------- studies ---------- */
+// blur: fraction of canvas width; res: canvas resolution (higher keeps the fold texture)
+const STUDIES = [
+  {section:'Takeovers', id:'upload', name:'Upload', where:'Upload', dur:43, res:'mid', blur:1/170, line:'Draped waves rise up through the screen.', draw: verticalFlow(-1)},
+  {id:'download', name:'Download', where:'Download several files · Send download link', dur:43, res:'mid', blur:1/170, line:'The same waves, falling.', draw: verticalFlow(1)},
+  {id:'sync', name:'Sync', where:'Sync tab · Storage', dur:70, res:'high', blur:1/240, line:'Two ripples ring out in time with each other and overlap.', draw(ctx, w, h, t) {
+    washBg(ctx, w, h, t);
+    glow(ctx, w * .37, h * .52, w * .16, TONES.pink[2], .55); glow(ctx, w * .63, h * .52, w * .16, TONES.indigo[1], .65);
+    rings(ctx, w, h, t, w * .37, h * .52, 4, w * .42, 'pink', 1);
+    rings(ctx, w, h, t, w * .63, h * .52, 4, w * .42, 'indigo', 1, .85); }},
+  {id:'share', name:'Share', where:'Members · Sharing tab, at half speed (16s)', dur:8, res:'high', blur:1/260, line:'A current flows in and joins another one.', draw(ctx, w, h, t) {
+    washBg(ctx, w, h, t);
+    drape(ctx, w, h, t, {path: wobble(bez([-.1,.1],[.25,.08],[.42,.5],[.6,.56]), .03, 1, 1.3), hw: () => .04, fam:'indigo', folds:2.4, ph:1.1, shine:1, fadeOut:.04, alphaAt: s => 1 - clamp((s - .8) / .2) * .7});
+    drape(ctx, w, h, t, {path: wobble(bez([-.1,.66],[.3,.74],[.6,.48],[1.1,.5]), .035, 1, 0), hw: s => .06 + .035 * clamp((s - .5) * 2), fam:'pink', folds:3.6, fadeOut:.15}); }},
+  {id:'sharelink', name:'Create a share link', where:'Create a share link', dur:8, res:'high', blur:1/260, line:'The opposite of Share: a branch splits off the current and runs out to someone else. The source keeps flowing.', draw(ctx, w, h, t) {
+    washBg(ctx, w, h, t);
+    drape(ctx, w, h, t, {path: wobble(bez([.36,.58],[.55,.52],[.68,.22],[1.1,.14]), .03, 1, 2.1), hw: s => .045 - .015 * s, fam:'indigo', folds:2.4, ph:2, shine:1, fadeIn:.06, fadeOut:.3});
+    drape(ctx, w, h, t, {path: wobble(bez([-.1,.55],[.3,.62],[.65,.5],[1.1,.6]), .03, 1, .4), hw: () => .075, fam:'pink', folds:3.8, ph:.5}); }},
+  {id:'link', name:'Link storage', where:'Link storage', dur:9, res:'high', blur:1/260, line:'Two currents feed into a larger one.', draw(ctx, w, h, t) {
+    washBg(ctx, w, h, t);
+    const join = s => 1 - clamp((s - .82) / .18) * .7;
+    drape(ctx, w, h, t, {path: wobble(bez([-.05,.03],[.2,.08],[.3,.45],[.47,.55]), .025, 1, 1), hw: () => .035, fam:'indigo', folds:2.2, ph:.7, shine:1, fadeOut:.04, alphaAt: join});
+    drape(ctx, w, h, t, {path: wobble(bez([.1,1.07],[.35,.95],[.5,.66],[.68,.57]), .025, 1, 2.4), hw: () => .038, fam:'pink', folds:2.4, ph:2.6, shade:.12, fadeOut:.04, alphaAt: join});
+    drape(ctx, w, h, t, {path: wobble(bez([-.1,.55],[.3,.5],[.6,.6],[1.1,.52]), .03, 1, 0), hw: s => .05 + .055 * clamp((s - .35) / .4), fam:'pink', folds:4, ph:.3}); }},
+  {id:'create', name:'Create new', where:'Create folder · Create workspace', dur:50, res:'high', blur:1/240, line:'One ripple spreads out from the centre.', draw(ctx, w, h, t) {
+    washBg(ctx, w, h, t);
+    glow(ctx, w * .5, h * .52, w * (.13 + .02 * S(TAU * t)), TONES.indigo[2], .7);
+    rings(ctx, w, h, t, w * .5, h * .52, 3, w * .55, 'pink', 1, 1.3); }},
+  {id:'move', name:'Move', where:'Move', dur:17.5, res:'mid', blur:1/170, line:'Waves carry sideways from one place to another.', draw: horizontalFlow},
+  {id:'request', name:'Request files', where:'Request files', dur:60, res:'high', blur:1/240, line:'The reverse of Create: rings draw inward to a point, like water being gathered.', draw(ctx, w, h, t) {
+    washBg(ctx, w, h, t);
+    glow(ctx, w * .5, h * .52, w * (.1 + .02 * Co(TAU * t)), TONES.indigo[3], .55);
+    rings(ctx, w, h, t, w * .5, h * .52, 4, w * .55, 'pink', -1); }},
+
+  {section:'Log in', id:'login', name:'Confluence', where:'Log in · behind the workspace', dur:10, res:'high', blur:1/260, ui:'login', line:'Currents from every side meet in a calm pool behind the form: all your clouds, one place. The slowest loop, so the form stays easy to read.', draw(ctx, w, h, t) {
+    washBg(ctx, w, h, t);
+    const pool = .9 + .1 * Co(TAU * t);
+    CONFLUENCE.forEach(c => drape(ctx, w, h, t, {...c, fadeOut: .3, alphaAt: s => 1 - clamp((s - .7) / .3) * .6}));
+    glow(ctx, w * .5, h * .51, w * .3 * pool, TH.wash, .9);
+    glow(ctx, w * .5, h * .51, w * .17 * pool, TH.pool, .95); }},
+  // Delete: the only one-shot study. It starts as Confluence (same phase, so the hand-over is invisible),
+  // then each current lets go of the centre, drifts outward and fades. It doesn't come back.
+  {section:'Delete', id:'delete', name:'Delete', tag:'Plays once', where:'Delete confirmation', once:true, phaseDur:10, dur:7, res:'high', blur:1/260, line:'Every current lets go of the centre and drifts away. It plays once and stays apart.', draw(ctx, w, h, t, p = 0) {
+    washBg(ctx, w, h, t);
+    const pool = (.9 + .1 * Co(TAU * t)) * (1 - smooth(p / .75));
+    glow(ctx, w * .5, h * .51, w * .3 * pool, TH.wash, .9 * (1 - smooth(p / .75)));
+    CONFLUENCE.forEach((c, i) => {
+      const k = smooth((p - i * .07) / .6);                     // staggered: one current after another
+      const cut = 1 - .5 * k, push = .2 * k;                     // the end at the centre recedes; the current drifts outward
+      const path = (s, tt) => { const [x, y] = c.path(s, tt); const dx = x - .5, dy = y - .51, L = Math.hypot(dx, dy) || 1; return [x + dx / L * push, y + dy / L * push]; };
+      drape(ctx, w, h, t, {...c, path, alpha: 1 - .82 * k, fadeOut: .3,
+        alphaAt: s => (1 - clamp((s - .7) / .3) * .6) * (1 - smooth((s - cut + .18) / .18))});
+    });
+    glow(ctx, w * .5, h * .51, w * .17 * pool, TH.pool, .95 * (1 - smooth(p / .6))); }},
+];
+// The five currents of Confluence, shared by Log in and Delete.
+const CONFLUENCE = [
+  {path: wobble(bez([-.1,.16],[.15,.08],[.3,.38],[.46,.48]), .025, 1, .3), hw: s => .042 - .016 * s, fam:'pink', folds:2.6, ph:.3},
+  {path: wobble(bez([-.1,.86],[.18,.96],[.33,.62],[.46,.54]), .025, 1, 1.4), hw: s => .04 - .015 * s, fam:'pink', folds:2.6, ph:1.4, shade:.1},
+  {path: wobble(bez([1.1,.2],[.86,.06],[.68,.4],[.54,.48]), .025, 1, 2.2), hw: s => .036 - .012 * s, fam:'indigo', folds:2.2, ph:2.2, shine:1},
+  {path: wobble(bez([1.1,.8],[.86,.94],[.68,.6],[.54,.54]), .025, 1, 3.1), hw: s => .04 - .015 * s, fam:'pink', folds:2.6, ph:3.1, shade:-.08},
+  {path: wobble(bez([.6,1.12],[.62,.88],[.52,.72],[.5,.56]), .02, 1, 4), hw: s => .034 - .012 * s, fam:'white', folds:2.4, ph:4},
+];
+
+
+
+
+/* ---------- gallery ---------- */
+const DIV = {tile:{low:4, mid:3, high:2}, full:{low:3, mid:2, high:1.5}};
+const easeInOut = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+let speed = 1, clock = 0, last = performance.now(), rr = 0, rrNext = 0;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const onceAt = {};                                          // when each one-shot study last (re)started
+
+function paintStudy(st, ctx, w, h, at = clock) {
+  const t = frac(at / (st.phaseDur || st.dur));
+  let p = 0;
+  if (st.once) { const start = onceAt[st.id] ?? 0; const local = at - start; if (local > st.dur + 3) onceAt[st.id] = at; p = clamp((at - (onceAt[st.id] ?? 0)) / st.dur); }
+  ctx.clearRect(0, 0, w, h); st.draw(ctx, w, h, reduce ? .3 : t, reduce ? .55 : p);
+}
+
+// Transitions: the same live blend the prototype uses, stepping through a sequence of studies.
+const BYID = Object.fromEntries(STUDIES.map(s => [s.id, s]));
+const SEQ = [['login', .8], ['create', .8], ['link', .8], ['share', .465], ['sync', .465], ['upload', .8]];   // [study, blend in (s)]
+const HOLD = 3.6;
+const tmp = document.createElement('canvas');
+const TRANSITION = {id:'transitions', name:'Live blends between studies', res:'high', blur:1/240, wide:true,
+  line:'Both animations keep flowing while one fades into the other. Halfway through, a swell of blur dissolves the old shapes into colour before the new ones resolve. Both ease in and out. Tab switches (Sharing, Sync) blend in 0.47s, takeovers in 0.8s.',
+  where:'Everywhere the water changes', now: '',
+  compose(ctx, w, h) {
+    const segs = SEQ.map((s, i) => ({id:s[0], hold:HOLD, blend:SEQ[(i + 1) % SEQ.length][1]}));
+    const total = segs.reduce((a, s) => a + s.hold + s.blend, 0);
+    let local = (clock * 1) % total, i = 0;
+    while (local > segs[i].hold + segs[i].blend) { local -= segs[i].hold + segs[i].blend; i++; }
+    const A = BYID[segs[i].id], B = BYID[segs[(i + 1) % segs.length].id];
+    if (local <= segs[i].hold) { paintStudy(A, ctx, w, h); TRANSITION.now = A.name; return 0; }
+    const k = clamp((local - segs[i].hold) / segs[i].blend);
+    if (tmp.width !== w || tmp.height !== h) { tmp.width = w; tmp.height = h; }
+    paintStudy(A, ctx, w, h); paintStudy(B, tmp.getContext('2d'), w, h);
+    const e = easeInOut(k); ctx.globalAlpha = e; ctx.drawImage(tmp, 0, 0); ctx.globalAlpha = 1;
+    TRANSITION.now = `${A.name} → ${B.name}`;
+    return S(Math.PI * e) * w * .016;
+  }};
+
+const grid = document.getElementById('grid');
+const ENTRIES = STUDIES.concat([Object.assign(TRANSITION, {section:'Transitions'})]);
+const tiles = ENTRIES.map(st => {
+  if (st.section) { const hd = document.createElement('h3'); hd.className = 'sec'; hd.textContent = st.section; grid.appendChild(hd);
+    if (st.section === 'Delete') { const n = document.createElement('p'); n.className = 'secnote'; n.textContent = 'The only one-shot animation. It starts exactly as Confluence, so from the workspace the hand-over is invisible: the currents simply begin to let go. In this gallery it replays every 10 seconds.'; grid.appendChild(n); } }
+  const f = document.createElement('figure'); if (st.wide) f.className = 'wide';
+  const dur = st.compose ? '' : st.once ? `${st.dur}s, plays once` : `${st.dur}s loop`;
+  f.innerHTML = `<div class="tile"><canvas></canvas>${st.compose ? '<span class="now"></span>' : ''}</div><figcaption><b>${st.name}</b>${st.tag ? `<span class="tag">${st.tag}</span>` : ''}${dur ? ` <i class="dur">${dur}</i>` : ''}<span class="line">${st.line}</span>${st.where ? `<span class="where">Plays in: ${st.where}</span>` : ''}</figcaption>`;
+  f.onclick = () => openFull(st);
+  grid.appendChild(f);
+  return {st, c:f.querySelector('canvas'), off:document.createElement('canvas'), now:f.querySelector('.now'), kind:'tile', vis:true};
+});
+const io = new IntersectionObserver(es => es.forEach(e => { const tl = tiles.find(x => x.c === e.target); if (tl) tl.vis = e.isIntersecting; }));
+tiles.forEach(tl => io.observe(tl.c));
+
+const full = {el:document.getElementById('full'), c:document.querySelector('#full canvas'), off:document.createElement('canvas'), st:null, kind:'full'};
+function openFull(st) {
+  full.st = st; full.el.classList.add('on');
+  document.getElementById('fullName').textContent = `${st.name}${st.compose ? '' : st.once ? ` · ${st.dur}s, plays once` : ` · ${st.dur}s loop`} · Esc to close`;
+  document.getElementById('uiTitle').textContent = st.ui === 'login' ? 'Log in to odrive' : st.name;
+  document.getElementById('ui').classList.toggle('login', st.ui === 'login');
+  document.getElementById('replay').style.display = st.once ? '' : 'none';
+  if (st.once) onceAt[st.id] = clock;
+}
+function closeFull() { full.el.classList.remove('on'); full.st = null; }
+document.getElementById('close').onclick = closeFull;
+document.getElementById('replay').onclick = () => { if (full.st) onceAt[full.st.id] = clock; };
+addEventListener('keydown', e => { if (e.key === 'Escape') closeFull(); });
+document.getElementById('toggleUi').onclick = e => { const ui = document.getElementById('ui'); const on = ui.style.display !== 'none'; ui.style.display = on ? 'none' : ''; e.target.textContent = on ? 'Show interface' : 'Hide interface'; };
+document.getElementById('speed').onclick = e => { const b = e.target.closest('button'); if (!b) return; speed = +b.dataset.s; document.querySelectorAll('#speed button').forEach(x => x.classList.toggle('on', x === b)); };
+function setThemeAll(name) {
+  applyTheme(name); document.documentElement.classList.toggle('dark', name === 'dark');
+  document.querySelectorAll('#theme button').forEach(x => x.classList.toggle('on', x.dataset.v === name));
+  const sw = (c, f) => `<span style="flex:${f};background:${c}"></span>`;
+  const g = a => `linear-gradient(90deg,${a.map(c => rgba(c, 1)).join(',')})`;
+  document.getElementById('palette').innerHTML = sw(g(TH.bg), 60) + sw(g(TONES.pink), 30) + sw(g(TONES.indigo.slice(1, 4)), 10);
+}
+document.getElementById('theme').onclick = e => { const b = e.target.closest('button'); if (b) setThemeAll(b.dataset.v); };
+setThemeAll('dark');
+
+function render(o) {
+  const st = o.st, r = o.c.getBoundingClientRect(), d = DIV[o.kind][st.res];
+  const w = Math.max(40, Math.round(r.width / d)), h = Math.max(25, Math.round(r.height / d));
+  for (const c of [o.c, o.off]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  Q = 1;
+  const oc = o.off.getContext('2d');
+  const swell = st.compose ? st.compose(oc, w, h) : (paintStudy(st, oc, w, h), 0);
+  if (o.now) o.now.textContent = st.now;
+  const ctx = o.c.getContext('2d'), b = Math.max(.6, w * st.blur) + swell, pad = b * 2;
+  ctx.fillStyle = rgba(TH.bg[0], 1); ctx.fillRect(0, 0, w, h);
+  if ('filter' in ctx) ctx.filter = `blur(${b}px)`;
+  ctx.drawImage(o.off, -pad, -pad, w + pad * 2, h + pad * 2);
+  if ('filter' in ctx) ctx.filter = 'none';
+}
+function frame(now) {
+  if (!reduce) clock += (now - last) / 1000 * speed; last = now;
+  if (full.st) render(full);
+  else {   // share a ~14ms budget between visible tiles, round-robin, so the page stays smooth
+    const vis = tiles.filter(tl => tl.vis); const t0 = performance.now();
+    for (let n = 0; n < vis.length && performance.now() - t0 < 14; n++) { render(vis[(rr + n) % vis.length]); rrNext = rr + n + 1; }
+    rr = rrNext % Math.max(1, vis.length);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
